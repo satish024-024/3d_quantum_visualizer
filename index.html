@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Quantum Circuit Visualizer</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loading-content">
+            <div class="quantum-loader">
+                <div class="loader-ring"></div>
+                <div class="loader-ring"></div>
+                <div class="loader-ring"></div>
+            </div>
+            <h2>Initializing Quantum Visualizer</h2>
+            <p>Loading quantum gates and preparing 3D environment...</p>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app" class="hidden">
+        <!-- Top Navigation -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-atom"></i>
+                <span>Quantum Visualizer 3D</span>
+            </div>
+            <div class="nav-controls">
+                <button id="new-circuit" class="nav-btn">
+                    <i class="fas fa-plus"></i> New Circuit
+                </button>
+                <button id="load-circuit" class="nav-btn">
+                    <i class="fas fa-folder-open"></i> Load
+                </button>
+                <button id="save-circuit" class="nav-btn">
+                    <i class="fas fa-save"></i> Save
+                </button>
+                <button id="ibm-connect" class="nav-btn ibm-btn">
+                    <i class="fab fa-ibm"></i> Connect IBM
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Left Sidebar - Gate Palette -->
+            <div class="sidebar left-sidebar">
+                <div class="sidebar-header">
+                    <h3>Quantum Gates</h3>
+                    <button class="collapse-btn" id="gate-collapse">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </div>
+                <div class="gate-palette" id="gate-palette">
+                    <!-- Single Qubit Gates -->
+                    <div class="gate-category">
+                        <h4>Single Qubit</h4>
+                        <div class="gate-grid">
+                            <div class="gate-item" data-gate="H">
+                                <div class="gate-icon">H</div>
+                                <span>Hadamard</span>
+                            </div>
+                            <div class="gate-item" data-gate="X">
+                                <div class="gate-icon">X</div>
+                                <span>Pauli-X</span>
+                            </div>
+                            <div class="gate-item" data-gate="Y">
+                                <div class="gate-icon">Y</div>
+                                <span>Pauli-Y</span>
+                            </div>
+                            <div class="gate-item" data-gate="Z">
+                                <div class="gate-icon">Z</div>
+                                <span>Pauli-Z</span>
+                            </div>
+                            <div class="gate-item" data-gate="S">
+                                <div class="gate-icon">S</div>
+                                <span>S Gate</span>
+                            </div>
+                            <div class="gate-item" data-gate="T">
+                                <div class="gate-icon">T</div>
+                                <span>T Gate</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Two Qubit Gates -->
+                    <div class="gate-category">
+                        <h4>Two Qubit</h4>
+                        <div class="gate-grid">
+                            <div class="gate-item" data-gate="CNOT">
+                                <div class="gate-icon">⊕</div>
+                                <span>CNOT</span>
+                            </div>
+                            <div class="gate-item" data-gate="CZ">
+                                <div class="gate-icon">Z</div>
+                                <span>Controlled-Z</span>
+                            </div>
+                            <div class="gate-item" data-gate="SWAP">
+                                <div class="gate-icon">↔</div>
+                                <span>SWAP</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Measurement -->
+                    <div class="gate-category">
+                        <h4>Measurement</h4>
+                        <div class="gate-grid">
+                            <div class="gate-item" data-gate="MEASURE">
+                                <div class="gate-icon">M</div>
+                                <span>Measure</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main 3D Canvas Area -->
+            <div class="canvas-container">
+                <div id="threejs-canvas"></div>
+
+                <!-- Circuit Controls Overlay -->
+                <div class="circuit-controls">
+                    <div class="control-group">
+                        <button id="play-btn" class="control-btn">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button id="pause-btn" class="control-btn">
+                            <i class="fas fa-pause"></i>
+                        </button>
+                        <button id="reset-btn" class="control-btn">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                    </div>
+                    <div class="control-group">
+                        <button id="add-qubit" class="control-btn">
+                            <i class="fas fa-plus"></i> Qubit
+                        </button>
+                        <button id="remove-qubit" class="control-btn">
+                            <i class="fas fa-minus"></i> Qubit
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3D Scene Controls -->
+                <div class="scene-controls">
+                    <button id="reset-camera" class="scene-btn" title="Reset Camera">
+                        <i class="fas fa-home"></i>
+                    </button>
+                    <button id="toggle-grid" class="scene-btn" title="Toggle Grid">
+                        <i class="fas fa-th"></i>
+                    </button>
+                    <button id="toggle-axes" class="scene-btn" title="Toggle Axes">
+                        <i class="fas fa-arrows-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Sidebar - Properties & Results -->
+            <div class="sidebar right-sidebar">
+                <div class="sidebar-header">
+                    <h3>Circuit Properties</h3>
+                    <button class="collapse-btn" id="properties-collapse">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                <div class="properties-panel" id="properties-panel">
+                    <!-- Circuit Info -->
+                    <div class="property-section">
+                        <h4>Circuit Information</h4>
+                        <div class="property-item">
+                            <span>Qubits:</span>
+                            <span id="qubit-count">2</span>
+                        </div>
+                        <div class="property-item">
+                            <span>Depth:</span>
+                            <span id="circuit-depth">0</span>
+                        </div>
+                        <div class="property-item">
+                            <span>Gates:</span>
+                            <span id="gate-count">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Selected Gate Properties -->
+                    <div class="property-section" id="gate-properties" style="display: none;">
+                        <h4>Gate Properties</h4>
+                        <div id="gate-props-content"></div>
+                    </div>
+
+                    <!-- Quantum State -->
+                    <div class="property-section">
+                        <h4>Quantum State</h4>
+                        <div id="quantum-state-display">
+                            <div class="state-vector">
+                                <div class="state-entry">
+                                    <span>|00⟩:</span>
+                                    <span class="probability">0.5</span>
+                                </div>
+                                <div class="state-entry">
+                                    <span>|01⟩:</span>
+                                    <span class="probability">0.5</span>
+                                </div>
+                                <div class="state-entry">
+                                    <span>|10⟩:</span>
+                                    <span class="probability">0.0</span>
+                                </div>
+                                <div class="state-entry">
+                                    <span>|11⟩:</span>
+                                    <span class="probability">0.0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results -->
+                    <div class="property-section" id="results-section" style="display: none;">
+                        <h4>Execution Results</h4>
+                        <div id="results-content"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Panel - Console/Logs -->
+        <div class="bottom-panel" id="console-panel">
+            <div class="panel-header">
+                <h4>Console</h4>
+                <button id="clear-console" class="panel-btn">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+            <div id="console-output" class="console-output"></div>
+        </div>
+
+        <!-- Modal Overlays -->
+        <div id="ibm-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>IBM Quantum Connection</h3>
+                    <button class="modal-close" id="ibm-modal-close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="ibm-auth-section">
+                        <h4>Authentication</h4>
+                        <input type="text" id="ibm-token" placeholder="IBM Quantum Token" class="ibm-input">
+                        <button id="ibm-connect-btn" class="ibm-btn">Connect</button>
+                    </div>
+                    <div class="ibm-devices-section" id="ibm-devices" style="display: none;">
+                        <h4>Available Devices</h4>
+                        <div id="device-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Global error handler
+        window.addEventListener('error', function(e) {
+            console.error('Global JavaScript Error:', e.error);
+            console.error('Error details:', e);
+        });
+
+        window.addEventListener('unhandledrejection', function(e) {
+            console.error('Unhandled Promise Rejection:', e.reason);
+        });
+
+        // Check if scripts are loading
+        console.log('HTML loaded, checking script loading...');
+    </script>
+
+    <script>
+        // Robust Three.js loader with multiple fallbacks
+        function loadThreeJS() {
+            return new Promise((resolve, reject) => {
+                // Try primary CDN first
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r158/three.min.js';
+                script.onload = () => {
+                    console.log('✅ Three.js loaded from primary CDN');
+                    resolve();
+                };
+                script.onerror = () => {
+                    console.log('⚠️ Primary CDN failed, trying secondary...');
+                    // Try secondary CDN
+                    const altScript = document.createElement('script');
+                    altScript.src = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js';
+                    altScript.onload = () => {
+                        console.log('✅ Three.js loaded from secondary CDN');
+                        resolve();
+                    };
+                    altScript.onerror = () => {
+                        console.log('⚠️ Secondary CDN failed, trying local...');
+                        // Try local fallback
+                        const localScript = document.createElement('script');
+                        localScript.src = 'three.min.js';
+                        localScript.onload = () => {
+                            console.log('✅ Three.js loaded from local file');
+                            resolve();
+                        };
+                        localScript.onerror = () => {
+                            console.error('❌ All Three.js sources failed');
+                            reject(new Error('Could not load Three.js from any source'));
+                        };
+                        document.head.appendChild(localScript);
+                    };
+                    document.head.appendChild(altScript);
+                };
+                document.head.appendChild(script);
+            });
+        }
+
+        // Load Three.js and continue
+        loadThreeJS().catch(error => {
+            console.error('Three.js loading failed:', error);
+            // Show user-friendly error message
+            document.body.innerHTML = `
+                <div style="
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    height: 100vh;
+                    font-family: Arial, sans-serif;
+                    text-align: center;
+                    background: #0a0a0a;
+                    color: #ff6b6b;
+                ">
+                    <h2>Three.js Library Not Available</h2>
+                    <p>${error.message}</p>
+                    <p>Please check your internet connection and reload the page.</p>
+                    <button onclick="location.reload()" style="
+                        background: #00ffff;
+                        color: #000;
+                        border: none;
+                        padding: 10px 20px;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        margin-top: 20px;
+                    ">Retry</button>
+                </div>
+            `;
+        });
+    </script>
+    <script src="js/QuantumSimulator.js" onload="console.log('QuantumSimulator loaded')" onerror="console.error('Failed to load QuantumSimulator')"></script>
+    <script src="js/QuantumVisualizer.js" onload="console.log('QuantumVisualizer loaded')" onerror="console.error('Failed to load QuantumVisualizer')"></script>
+    <script src="js/QuantumCircuit.js" onload="console.log('QuantumCircuit loaded')" onerror="console.error('Failed to load QuantumCircuit')"></script>
+    <script src="js/Gate3D.js" onload="console.log('Gate3D loaded')" onerror="console.error('Failed to load Gate3D')"></script>
+    <script src="js/IBMIntegration.js" onload="console.log('IBMIntegration loaded')" onerror="console.error('Failed to load IBMIntegration')"></script>
+    <script src="js/diagnostic.js" onload="console.log('Diagnostic script loaded')" onerror="console.error('Failed to load diagnostic script')"></script>
+    <script src="js/main.js" onload="console.log('Main script loaded')" onerror="console.error('Failed to load main script')"></script>
+</body>
+</html>
